@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metodología de Kimball - Guía Completa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.05) 10px,
+                rgba(255, 255, 255, 0.05) 20px
+            );
+            animation: slide 20s linear infinite;
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-100px) translateY(-100px); }
+            100% { transform: translateX(100px) translateY(100px); }
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-container {
+            background: #1e293b;
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .nav-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .nav-btn:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .nav-btn.active {
+            background: #10b981;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .content {
+            padding: 2rem;
+            min-height: 600px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section h2 {
+            color: #1e293b;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 0.5rem;
+        }
+
+        .section h3 {
+            color: #374151;
+            font-size: 1.5rem;
+            margin: 2rem 0 1rem 0;
+            position: relative;
+        }
+
+        .section h3::before {
+            content: '▶';
+            color: #3b82f6;
+            margin-right: 0.5rem;
+        }
+
+        .section h4 {
+            color: #4b5563;
+            font-size: 1.2rem;
+            margin: 1.5rem 0 0.8rem 0;
+            font-weight: 600;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #3b82f6;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border: 1px solid #0ea5e9;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            position: relative;
+        }
+
+        .highlight-box::before {
+            content: '💡';
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background: #0ea5e9;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .pros-cons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .pros, .cons {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .pros {
+            border-left: 4px solid #10b981;
+        }
+
+        .cons {
+            border-left: 4px solid #ef4444;
+        }
+
+        .pros h4 {
+            color: #10b981;
+            margin-bottom: 1rem;
+        }
+
+        .cons h4 {
+            color: #ef4444;
+            margin-bottom: 1rem;
+        }
+
+        ul {
+            margin: 1rem 0;
+            padding-left: 2rem;
+        }
+
+        li {
+            margin: 0.5rem 0;
+            position: relative;
+        }
+
+        li::marker {
+            color: #3b82f6;
+        }
+
+        .comparison-table {
+            overflow-x: auto;
+            margin: 2rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .etl-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .etl-category {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #3b82f6;
+        }
+
+        .etl-category h4 {
+            color: #1e293b;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .subsystem-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .subsystem-list li {
+            background: #f8fafc;
+            margin: 0.5rem 0;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .timeline {
+            position: relative;
+            margin: 2rem 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            height: 100%;
+            width: 2px;
+            background: #3b82f6;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-left: 50px;
+            margin-bottom: 2rem;
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -45px;
+            top: 20px;
+            width: 12px;
+            height: 12px;
+            background: #3b82f6;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px #3b82f6;
+        }
+
+        .step-number {
+            background: #3b82f6;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            float: left;
+            margin-right: 1rem;
+            margin-top: 0.2rem;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 50px;
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .footer {
+            background: #1e293b;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(100px);
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .back-to-top:hover {
+            background: #2563eb;
+            transform: translateY(-5px);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .nav {
+                gap: 0.5rem;
+            }
+
+            .nav-btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .content {
+                padding: 1rem;
+            }
+
+            .pros-cons {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .etl-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .timeline-item {
+                margin-left: 30px;
+            }
+
+            .timeline::before {
+                left: 10px;
+            }
+
+            .timeline-item::before {
+                left: -25px;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: #3b82f6;
+            transition: width 0.3s ease;
+            z-index: 1000;
+        }
+
+        .dark-mode-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #374151;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .dark-mode-toggle:hover {
+            background: #4b5563;
+            transform: scale(1.1);
+        }
+
+        body.dark-mode {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+
+        body.dark-mode .container {
+            background: rgba(30, 41, 59, 0.95);
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .card {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .section h2 {
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .section h3 {
+            color: #cbd5e1;
+        }
+
+        body.dark-mode .highlight-box {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-color: #0ea5e9;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode table {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        body.dark-mode td {
+            border-bottom-color: #475569;
+        }
+
+        body.dark-mode tr:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <button class="dark-mode-toggle" id="darkModeToggle" title="Alternar modo oscuro">🌙</button>
+    
+    <div class="container">
+        <div class="header">
+            <h1>Metodología de Kimball</h1>
+            <p>Guía Completa para Data Warehousing y Business Intelligence</p>
+        </div>
+
+        <div class="nav-container">
+            <div class="nav">
+                <button class="nav-btn active" onclick="showSection('introduccion')">Introducción</button>
+                <button class="nav-btn" onclick="showSection('fundamentos')">Fundamentos</button>
+                <button class="nav-btn" onclick="showSection('arquitectura')">Arquitectura</button>
+                <button class="nav-btn" onclick="showSection('ciclo-vida')">Ciclo de Vida</button>
+                <button class="nav-btn" onclick="showSection('etl')">ETL y 34 Subsistemas</button>
+                <button class="nav-btn" onclick="showSection('dimensiones')">Dimensiones</button>
+                <button class="nav-btn" onclick="showSection('comparaciones')">Comparaciones</button>
+                <button class="nav-btn" onclick="showSection('casos-uso')">Casos de Uso</button>
+                <button class="nav-btn" onclick="showSection('era-moderna')">Era Moderna</button>
+                <button class="nav-btn" onclick="showSection('ventajas')">Ventajas/Limitaciones</button>
+                <button class="nav-btn" onclick="showSection('mejores-practicas')">Mejores Prácticas</button>
+                <button class="nav-btn" onclick="showSection('futuro')">Futuro</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <input type="text" class="search-box" id="searchBox" placeholder="Buscar contenido..." onkeyup="searchContent()">
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Cargando contenido...</p>
+            </div>
+
+            <!-- Sección Introducción -->
+            <div class="section active" id="introduccion">
+                <h2>Introducción a la Metodología de Kimball</h2>
+                
+                <div class="highlight-box">
+                    <p><strong>La gestión efectiva de datos se ha convertido en un factor crítico para el éxito empresarial en la era digital.</strong> En este contexto, los sistemas de Data Warehousing y Business Intelligence (DW/BI) representan una infraestructura fundamental para la toma de decisiones estratégicas basadas en datos.</p>
+                </div>
+
+                <h3>Contexto Histórico</h3>
+                <div class="card">
+                    <p>La Metodología de Kimball fue desarrollada por <strong>Ralph Kimball</strong> y sus colegas durante los años 1980 en Metaphor Computer Systems, una empresa pionera en sistemas de soporte a decisiones.</p>
+                    
+                    <p>Desde su primera publicación en "The Data Warehouse Toolkit" en 1996, Ralph Kimball introdujo a la industria del data warehousing/business intelligence al modelado dimensional, la metodología ha sido utilizada exitosamente por <strong>miles de equipos de proyectos</strong> de data warehouse y business intelligence (DW/BI) en prácticamente todas las industrias.</p>
+                </div>
+
+                <h3>Principios Fundamentales</h3>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="step-number">1</div>
+                        <h4>Enfoque en el Valor de Negocio</h4>
+                        <p>Enfocarse en agregar valor de negocio a través de la empresa, priorizando necesidades reales de los usuarios.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="step-number">2</div>
+                        <h4>Estructura Dimensional</h4>
+                        <p>Estructurar dimensionalmente los datos que se entregan al negocio para facilitar el análisis.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="step-number">3</div>
+                        <h4>Desarrollo Iterativo</h4>
+                        <p>Desarrollar iterativamente el ambiente DW/BI en incrementos manejables del ciclo de vida.</p>
+                    </div>
+                </div>
+
+                <h3>Importancia Actual</h3>
+                <div class="card">
+                    <p>Pensamos que las ideas de Kimball son tan útiles e influyentes que sería imprudente ignorarlas hoy. La metodología continúa siendo relevante debido a:</p>
+                    <ul>
+                        <li>Su enfoque en la simplicidad y usabilidad para usuarios de negocio</li>
+                        <li>La estructura sólida para el desarrollo iterativo de sistemas DW/BI</li>
+                        <li>La capacidad de integración a través de dimensiones conformadas</li>
+                        <li>La amplia adopción en la industria y disponibilidad de profesionales capacitados</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sección Fundamentos -->
+            <div class="section" id="fundamentos">
+                <h2>Fundamentos Teóricos de la Metodología</h2>
+
+                <h3>Filosofía del Enfoque Bottom-Up</h3>
+                <div class="card">
+                    <p>Iniciada por Ralph Kimball, el modelo de datos de Kimball sigue un <strong>enfoque bottom-up</strong> para el diseño de arquitectura de data warehouse en el cual los data marts se forman primero basándose en los requerimientos del negocio.</p>
+                    
+                    <p>Este enfoque se diferencia fundamentalmente del método top-down promovido por Bill Inmon.</p>
+                </div>
+
+                <h3>Conceptos Básicos del Modelado Dimensional</h3>
+
+                <h4>Esquema Estrella (Star Schema)</h4>
+                <div class="highlight-box">
+                    <p>El esquema estrella es una forma particular de organizar datos para propósitos analíticos. Consiste en:</p>
+                    <ul>
+                        <li><strong>Una tabla de hechos:</strong> Actúa como la tabla principal que contiene las mediciones primarias, métricas o 'hechos' de un proceso de negocio</li>
+                        <li><strong>Múltiples tablas de dimensiones:</strong> Cada tabla de dimensiones contiene 'dimensiones' — atributos descriptivos de la tabla de hechos</li>
+                    </ul>
+                    <p>La denominación "esquema estrella" proviene de que estas tablas dimensionales 'rodean' la tabla de hechos.</p>
+                </div>
+
+                <h4>Tablas de Hechos</h4>
+                <div class="card">
+                    <p>Las tablas de hechos constituyen el núcleo del modelo dimensional y contienen:</p>
+                    <ul>
+                        <li>Mediciones numéricas del proceso de negocio</li>
+                        <li>Claves foráneas hacia las tablas de dimensiones</li>
+                        <li>Datos a nivel atómico (el menor nivel de granularidad posible)</li>
+                        <li>Información sobre eventos específicos del negocio</li>
+                    </ul>
+                </div>
+
+                <h4>Tablas de Dimensiones</h4>
+                <div class="card">
+                    <p>Las tablas de dimensiones contienen los atributos descriptivos de los datos. Características principales:</p>
+                    <ul>
+                        <li>Contienen atributos textuales y descriptivos</li>
+                        <li>A menudo desnormalizadas para optimizar el rendimiento</li>
+                        <li>Proporcionan el contexto para filtrar, agrupar y etiquetar los hechos</li>
+                        <li>Incluyen jerarquías naturales para análisis de drill-down</li>
+                    </ul>
+                </div>
+
+                <h3>Granularidad y Atomicidad</h3>
+                <div class="highlight-box">
+                    <p><strong>Principio clave:</strong> Debe ser el nivel más atómico posible — es decir, un nivel de datos que no puede dividirse más.</p>
+                    
+                    <p>La importancia de la granularidad atómica radica en:</p>
+                    <ul>
+                        <li>Flexibilidad para responder preguntas futuras imprevistas</li>
+                        <li>Capacidad de agregación a cualquier nivel requerido</li>
+                        <li>Evitar limitaciones en el análisis de datos</li>
+                        <li>Facilitar la evolución del sistema según cambien los requerimientos</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sección Arquitectura -->
+            <div class="section" id="arquitectura">
+                <h2>Arquitectura del Data Warehouse según Kimball</h2>
+
+                <h3>Arquitectura Técnica del Sistema</h3>
+                <div class="card">
+                    <p>La arquitectura técnica de Kimball separa los datos y procesos que comprenden el sistema DW/BI en el ambiente ETL del backroom de extracción, transformación y carga y el área de presentación del front room.</p>
+                </div>
+
+                <h4>Componentes Principales</h4>
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>🔧 Sistema ETL del Backroom</h4>
+                        <p>El Kimball Group ha identificado 34 subsistemas en el flujo del proceso ETL, agrupados en cuatro operaciones principales:</p>
+                        <ul class="subsystem-list">
+                            <li>Extraer los datos de las fuentes</li>
+                            <li>Realizar transformaciones de limpieza y conformación</li>
+                            <li>Entregarlo al servidor de presentación</li>
+                            <li>Gestionar el proceso ETL y el ambiente del backroom</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📊 Área de Presentación del Front Room</h4>
+                        <p>La Arquitectura Kimball presume que los datos utilizados por las aplicaciones BI están:</p>
+                        <ul class="subsystem-list">
+                            <li>Estructurados dimensionalmente</li>
+                            <li>Organizados por proceso de negocio</li>
+                            <li>Con granularidad atómica</li>
+                            <li>Unidos por la arquitectura de bus del enterprise data warehouse</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📱 Aplicaciones BI del Front Room</h4>
+                        <p>El front room es la cara pública del sistema DW/BI, incluye:</p>
+                        <ul class="subsystem-list">
+                            <li>Consultas ad hoc</li>
+                            <li>Reportes estandarizados</li>
+                            <li>Dashboards y scorecards</li>
+                            <li>Análisis avanzados</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Arquitectura de Bus del Enterprise Data Warehouse</h3>
+                <div class="highlight-box">
+                    <p>La Arquitectura de Bus del Enterprise Data Warehouse del Kimball Group es un elemento clave introducido en los años 1990. Es independiente de tecnología y base de datos, permite el desarrollo incremental de data warehouse y business intelligence (DW/BI).</p>
+                </div>
+
+                <h4>Conceptos Fundamentales del Bus</h4>
+                <div class="card">
+                    <p>La arquitectura de bus se basa en el concepto de dimensiones conformadas:</p>
+                    <ul>
+                        <li><strong>Dimensiones Conformadas:</strong> Entregan atributos descriptivos consistentes a través de modelos dimensionales</li>
+                        <li><strong>Beneficios de Reutilización:</strong> Reutilizar dimensiones conformadas acorta el tiempo de mercado</li>
+                        <li><strong>Integración Enterprise:</strong> Facilita el análisis cruzado entre diferentes procesos de negocio</li>
+                    </ul>
+                </div>
+
+                <h4>La Matriz de Bus Enterprise</h4>
+                <div class="card">
+                    <p>La Matriz de Bus del Enterprise Data Warehouse es una herramienta de diseño clave que representa los procesos de negocio centrales de la organización y la dimensionalidad asociada.</p>
+                    
+                    <p>La matriz de bus funciona como:</p>
+                    <ul>
+                        <li>Herramienta de planificación arquitectónica</li>
+                        <li>Instrumento de coordinación de integración de datos</li>
+                        <li>Mecanismo de comunicación organizacional</li>
+                        <li>Guía para la priorización de proyectos</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sección Ciclo de Vida -->
+            <div class="section" id="ciclo-vida">
+                <h2>El Ciclo de Vida de Kimball</h2>
+
+                <div class="highlight-box">
+                    <p>El ciclo de vida de Kimball es una metodología para desarrollar data warehouses. La metodología "cubre una secuencia de tareas de alto nivel para el diseño efectivo, desarrollo e implementación" de un data warehouse o sistema de business intelligence.</p>
+                </div>
+
+                <h3>Fases Principales del Ciclo de Vida</h3>
+
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h4>1. Planificación del Proyecto</h4>
+                        <p>La fase de planificación es el inicio del ciclo de vida. Elementos clave:</p>
+                        <ul>
+                            <li>Definición del alcance y objetivos del proyecto</li>
+                            <li>Justificación del negocio y análisis costo-beneficio</li>
+                            <li>Asignación de recursos y formación del equipo</li>
+                            <li>Establecimiento de cronogramas y hitos</li>
+                            <li>Gestión de riesgos y expectativas</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>2. Definición de Requerimientos del Negocio</h4>
+                        <p>Esta fase trata sobre hacer que el equipo del proyecto entienda los requerimientos del negocio. Actividades principales:</p>
+                        <ul>
+                            <li>Entrevistas con usuarios y stakeholders</li>
+                            <li>Identificación de procesos de negocio clave</li>
+                            <li>Análisis de fuentes de datos existentes</li>
+                            <li>Definición de métricas y KPIs críticos</li>
+                            <li>Desarrollo de la matriz de bus enterprise</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>3. Modelado Dimensional</h4>
+                        <p>Los cuatro pasos para diseñar un modelo dimensional:</p>
+                        <ol>
+                            <li><strong>Seleccionar el proceso de negocio:</strong> Elegir un proceso relevante para stakeholders</li>
+                            <li><strong>Declarar la granularidad:</strong> Identificar el nivel más atómico de información</li>
+                            <li><strong>Identificar las dimensiones:</strong> Definir las dimensiones relacionadas con la tabla de hechos</li>
+                            <li><strong>Identificar los hechos:</strong> Definir los hechos numéricos que pueblan las filas</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <h3>Tracks Paralelos de Desarrollo</h3>
+                <div class="card">
+                    <p>El ciclo de vida de Kimball organiza el trabajo en tres tracks paralelos que convergen en la implementación:</p>
+                </div>
+
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>🖥️ Track de Tecnología</h4>
+                        <ul class="subsystem-list">
+                            <li>Diseño de arquitectura técnica</li>
+                            <li>Selección e instalación de productos</li>
+                            <li>Configuración del ambiente de desarrollo</li>
+                            <li>Establecimiento de estándares técnicos</li>
+                            <li>Implementación de seguridad y respaldo</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📊 Track de Datos</h4>
+                        <ul class="subsystem-list">
+                            <li>Diseño lógico del modelo dimensional</li>
+                            <li>Diseño físico de la base de datos</li>
+                            <li>Desarrollo del sistema ETL</li>
+                            <li>Implementación de calidad de datos</li>
+                            <li>Pruebas de integración de datos</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📱 Track de Aplicaciones BI</h4>
+                        <ul class="subsystem-list">
+                            <li>Diseño de aplicaciones BI</li>
+                            <li>Desarrollo de reportes y dashboards</li>
+                            <li>Implementación de herramientas de análisis</li>
+                            <li>Capacitación de usuarios finales</li>
+                            <li>Desarrollo de interfaces de navegación</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección ETL -->
+            <div class="section" id="etl">
+                <h2>Sistema ETL y los 34 Subsistemas</h2>
+
+                <div class="highlight-box">
+                    <p><strong>Dato importante:</strong> El sistema de extracción, transformación y carga (ETL) consume una parte desproporcionada del tiempo y esfuerzo requerido para construir un ambiente de data warehouse y business intelligence (DW/BI). La etapa MÁS importante. <strong>70% del riesgo y esfuerzo</strong> en el proyecto DW se atribuye a esta etapa.</p>
+                </div>
+
+                <h3>Los Cuatro Componentes Principales del ETL</h3>
+                <div class="card">
+                    <p>Aunque entendemos y aceptamos el acrónimo aceptado por la industria, el proceso "ETL" realmente tiene cuatro componentes principales: <strong>Extraer, Limpiar y Conformar, Entregar y Gestionar.</strong></p>
+                </div>
+
+                <h3>Categorías de los 34 Subsistemas</h3>
+
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>🔄 1. Extracción de Datos (3 subsistemas)</h4>
+                        <ul class="subsystem-list">
+                            <li><strong>Data Profiling:</strong> Explora una fuente de datos para determinar su aptitud</li>
+                            <li><strong>Change Data Capture:</strong> Aísla los cambios que ocurrieron en el sistema fuente</li>
+                            <li><strong>Extract System:</strong> Extrae y mueve datos fuente hacia el ambiente del data warehouse</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🧹 2. Limpieza y Conformación (5 subsistemas)</h4>
+                        <ul class="subsystem-list">
+                            <li><strong>Data Cleansing System:</strong> Limpia y mejora calidad de datos</li>
+                            <li><strong>Error Event Schema:</strong> Captura y gestiona errores de calidad</li>
+                            <li><strong>Audit Dimension Assembler:</strong> Crea dimensiones de auditoría</li>
+                            <li><strong>Deduplication System:</strong> Elimina duplicados</li>
+                            <li><strong>Data Conformance:</strong> Hace cumplir atributos comunes</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📦 3. Entrega de Datos (13 subsistemas)</h4>
+                        <ul class="subsystem-list">
+                            <li><strong>Slowly Changing Dimension Manager:</strong> Gestiona cambios en dimensiones</li>
+                            <li><strong>Surrogate Key Generator:</strong> Genera claves subrogadas</li>
+                            <li><strong>Hierarchy Manager:</strong> Gestiona jerarquías dimensionales</li>
+                            <li><strong>Special Dimensions Manager:</strong> Maneja dimensiones especiales</li>
+                            <li><strong>Fact Table Builders:</strong> Construye tablas de hechos</li>
+                            <li><strong>Surrogate Key Pipeline:</strong> Pipeline de claves subrogadas</li>
+                            <li><strong>Late Arriving Data Handler:</strong> Maneja datos que llegan tarde</li>
+                            <li><strong>Multi-Valued Dimension Bridge:</strong> Gestiona relaciones many-to-many</li>
+                            <li><strong>Dimension Manager System:</strong> Sistema gestor de dimensiones</li>
+                            <li><strong>Fact Provider System:</strong> Sistema proveedor de hechos</li>
+                            <li><strong>Aggregate Builder:</strong> Constructor de agregados</li>
+                            <li><strong>OLAP Cube Builder:</strong> Constructor de cubos OLAP</li>
+                            <li><strong>Data Propagation Manager:</strong> Gestor de propagación de datos</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>⚙️ 4. Gestión del Ambiente ETL (13 subsistemas)</h4>
+                        <ul class="subsystem-list">
+                            <li><strong>Job Scheduler:</strong> Programador de trabajos</li>
+                            <li><strong>Backup System:</strong> Sistema de respaldo</li>
+                            <li><strong>Recovery and Restart System:</strong> Sistema de recuperación</li>
+                            <li><strong>Version Control System:</strong> Control de versiones</li>
+                            <li><strong>Version Migration System:</strong> Migración de versiones</li>
+                            <li><strong>Workflow Monitor:</strong> Monitor de flujo de trabajo</li>
+                            <li><strong>Sorting System:</strong> Sistema de ordenamiento</li>
+                            <li><strong>Lineage & Dependency Analyzer:</strong> Análisis de linaje</li>
+                            <li><strong>Problem Escalation System:</strong> Sistema de escalación</li>
+                            <li><strong>Parallelizing / Pipelining System:</strong> Sistema de paralelización</li>
+                            <li><strong>Security System:</strong> Sistema de seguridad</li>
+                            <li><strong>Compliance Manager:</strong> Gestor de cumplimiento</li>
+                            <li><strong>Metadata Repository Manager:</strong> Gestor de repositorio de metadatos</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <p><strong>Conclusión:</strong> Como puedes apreciar ahora, construir un sistema ETL es inusualmente desafiante. La arquitectura ETL requerida necesita una multitud de subsistemas necesarios para cumplir con los requisitos exigentes colocados en el data warehouse.</p>
+                </div>
+            </div>
+
+            <!-- Sección Dimensiones -->
+            <div class="section" id="dimensiones">
+                <h2>Dimensiones Conformadas y Integración Enterprise</h2>
+
+                <div class="highlight-box">
+                    <p><strong>Concepto clave:</strong> Una dimensión está conformada cuando dos copias de las dimensiones son exactamente iguales (incluyendo los valores de las claves y todos los atributos), o bien una dimensión es un subconjunto perfecto de la otra.</p>
+                </div>
+
+                <h3>Importancia Estratégica</h3>
+                <div class="card">
+                    <p>Las dimensiones conformadas reutilizables suministran un poderoso pegamento de integración, permitiendo a los negocios hacer drill across en procesos centrales con vistas consistentes y unificadas.</p>
+                </div>
+
+                <h4>Beneficios de las Dimensiones Conformadas</h4>
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✅ Beneficios</h4>
+                        <ul>
+                            <li><strong>Integración de datos:</strong> Permiten análisis cruzado entre diferentes procesos de negocio</li>
+                            <li><strong>Consistencia:</strong> Aseguran que los datos signifiquen lo mismo en toda la organización</li>
+                            <li><strong>Reutilización:</strong> Reducen el tiempo de desarrollo y mantienen coherencia</li>
+                            <li><strong>Escalabilidad:</strong> Facilitan la adición de nuevos data marts al bus</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>⚠️ Desafíos</h4>
+                        <ul>
+                            <li><strong>Complejidad política:</strong> Difícil lograr acuerdo entre departamentos</li>
+                            <li><strong>Governance:</strong> Requiere procesos complejos de gestión de datos</li>
+                            <li><strong>Resistencia al cambio:</strong> Oposición organizacional</li>
+                            <li><strong>Coordinación:</strong> Necesidad de coordinación entre múltiples áreas</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Técnicas de Modelado Dimensional Avanzadas</h3>
+
+                <h4>Slowly Changing Dimensions (SCDs)</h4>
+                <div class="card">
+                    <p>Las dimensiones que cambian lentamente son un concepto fundamental que aborda cómo manejar cambios en los atributos dimensionales a lo largo del tiempo.</p>
+                </div>
+
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Descripción</th>
+                                <th>Ventajas</th>
+                                <th>Desventajas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Tipo 1</strong></td>
+                                <td>Sobrescribir valores existentes</td>
+                                <td>Simple implementación, menor almacenamiento</td>
+                                <td>Pérdida de historia</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tipo 2</strong></td>
+                                <td>Crear nuevas filas para cambios</td>
+                                <td>Preserva historia completa, flexible</td>
+                                <td>Mayor complejidad, más almacenamiento</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tipo 3</strong></td>
+                                <td>Agregar columnas para valores anteriores</td>
+                                <td>Acceso fácil a valor anterior</td>
+                                <td>Historia limitada, estructura fija</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4>Dimensiones Especiales</h4>
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>📅 Dimensión de Fecha</h4>
+                        <ul class="subsystem-list">
+                            <li>Presente en virtualmente todos los modelos</li>
+                            <li>Permite análisis de tendencias temporales</li>
+                            <li>Incluye atributos como día de semana, mes, trimestre</li>
+                            <li>Facilita comparaciones período sobre período</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🔗 Dimensión Degenerada</h4>
+                        <ul class="subsystem-list">
+                            <li>Campos dimensionales en la tabla de hechos</li>
+                            <li>Sin tabla de dimensión correspondiente</li>
+                            <li>Típicamente números de transacción</li>
+                            <li>Útil para agrupación y referencia</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🎭 Dimensiones Role-Playing</h4>
+                        <ul class="subsystem-list">
+                            <li>Una dimensión física con múltiples roles lógicos</li>
+                            <li>Ejemplo: fecha de orden, envío, facturación</li>
+                            <li>Reduce redundancia de almacenamiento</li>
+                            <li>Mantiene claridad semántica</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección Comparaciones -->
+            <div class="section" id="comparaciones">
+                <h2>Comparación con Otras Metodologías</h2>
+
+                <h3>Kimball vs. Inmon</h3>
+                <div class="card">
+                    <p>Mientras que el enfoque de Kimball prioriza la simplicidad, flexibilidad y accesibilidad del usuario, la metodología de Inmon enfatiza la integridad de datos, consistencia y escalabilidad.</p>
+                </div>
+
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>🌟 Enfoque Kimball</h4>
+                        <ul>
+                            <li><strong>Bottom-up:</strong> Comenzando con data marts específicos</li>
+                            <li><strong>Modelado dimensional:</strong> Esquemas estrella</li>
+                            <li><strong>Estructura desnormalizada:</strong> Optimizada para consultas</li>
+                            <li><strong>Implementación más rápida:</strong> 6-9 meses por iteración</li>
+                            <li><strong>Enfoque en usuarios:</strong> Necesidades inmediatas del negocio</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>🏢 Enfoque Inmon</h4>
+                        <ul>
+                            <li><strong>Top-down:</strong> Comenzando con EDW centralizado</li>
+                            <li><strong>Modelado relacional:</strong> Normalizado (3NF)</li>
+                            <li><strong>Estructura normalizada:</strong> Integridad de datos</li>
+                            <li><strong>Implementación más lenta:</strong> 1-3 años</li>
+                            <li><strong>Enfoque en datos:</strong> Integridad y consistencia</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Comparación Detallada</h3>
+                <div class="comparison-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Aspecto</th>
+                                <th>Kimball</th>
+                                <th>Inmon</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Tiempo de implementación</strong></td>
+                                <td>Más rápido (6-9 meses)</td>
+                                <td>Más lento (1-3 años)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Complejidad inicial</strong></td>
+                                <td>Menor</td>
+                                <td>Mayor</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Facilidad de uso</strong></td>
+                                <td>Alta (esquemas estrella intuitivos)</td>
+                                <td>Media (requiere más conocimiento técnico)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Flexibilidad</strong></td>
+                                <td>Alta para cambios específicos</td>
+                                <td>Alta para cambios arquitectónicos</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Rendimiento de consultas</strong></td>
+                                <td>Excelente (desnormalizado)</td>
+                                <td>Bueno (requiere optimización)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Integridad de datos</strong></td>
+                                <td>Buena (dimensiones conformadas)</td>
+                                <td>Excelente (normalización)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Escalabilidad</strong></td>
+                                <td>Buena (incremental)</td>
+                                <td>Excelente (arquitectura robusta)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Costo inicial</strong></td>
+                                <td>Menor</td>
+                                <td>Mayor</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Enfoques Híbridos</h3>
+                <div class="highlight-box">
+                    <p>En algunos casos, un enfoque híbrido que combina elementos de ambas metodologías puede ofrecer lo mejor de ambos mundos, aprovechando las fortalezas de cada enfoque mientras mitiga sus respectivas debilidades.</p>
+                    
+                    <p><strong>Características del enfoque híbrido:</strong></p>
+                    <ul>
+                        <li>Utiliza un EDW normalizado como fuente de datos limpia</li>
+                        <li>Implementa data marts dimensionales para presentación</li>
+                        <li>Combina integridad de datos con facilidad de uso</li>
+                        <li>Permite escalabilidad enterprise con rapidez de implementación</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sección Casos de Uso -->
+            <div class="section" id="casos-uso">
+                <h2>Aplicaciones Prácticas y Casos de Uso</h2>
+
+                <h3>Industrias y Sectores</h3>
+                <div class="card">
+                    <p>La metodología de Kimball ha sido aplicada exitosamente en diversas industrias:</p>
+                </div>
+
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>🛒 Retail y E-commerce</h4>
+                        <ul class="subsystem-list">
+                            <li>Análisis de ventas por producto, cliente, tiempo y ubicación</li>
+                            <li>Gestión de inventarios y cadena de suministro</li>
+                            <li>Análisis de comportamiento del cliente</li>
+                            <li>Optimización de precios y promociones</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🏦 Servicios Financieros</h4>
+                        <ul class="subsystem-list">
+                            <li>Análisis de riesgo crediticio</li>
+                            <li>Detección de fraudes</li>
+                            <li>Gestión de portafolios</li>
+                            <li>Análisis de rentabilidad por cliente</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📱 Telecomunicaciones</h4>
+                        <ul class="subsystem-list">
+                            <li>Análisis de uso y tráfico de red</li>
+                            <li>Gestión de churn de clientes</li>
+                            <li>Optimización de tarifas</li>
+                            <li>Análisis de calidad de servicio</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🏥 Salud</h4>
+                        <ul class="subsystem-list">
+                            <li>Análisis de resultados clínicos</li>
+                            <li>Gestión de costos hospitalarios</li>
+                            <li>Investigación epidemiológica</li>
+                            <li>Optimización de recursos médicos</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Caso de Estudio: Implementación en Retail</h3>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h4>📋 Contexto</h4>
+                        <p>Una cadena de retail multinacional con 500+ tiendas implementó un data warehouse siguiendo la metodología Kimball para unificar sus sistemas de análisis de ventas, inventario y customer analytics.</p>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>⚠️ Desafíos Iniciales</h4>
+                        <ul>
+                            <li>Sistemas legacy heterogéneos</li>
+                            <li>Definiciones inconsistentes de productos y clientes</li>
+                            <li>Múltiples zonas horarias y monedas</li>
+                            <li>Requerimientos de reporting en tiempo real</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>💡 Solución Implementada</h4>
+                        <ul>
+                            <li>Matriz de bus con 12 procesos de negocio principales</li>
+                            <li>8 dimensiones conformadas clave (Producto, Cliente, Tiempo, Tienda, etc.)</li>
+                            <li>Implementación en 3 fases de 8 meses cada una</li>
+                            <li>Uso de herramientas ETL comerciales y SQL Server</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>📊 Resultados</h4>
+                        <ul>
+                            <li><strong>40% reducción</strong> en tiempo de preparación de reportes</li>
+                            <li><strong>95% adopción</strong> por parte de usuarios de negocio</li>
+                            <li><strong>ROI del 250%</strong> en 18 meses</li>
+                            <li>Capacidades de análisis cross-channel unificadas</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Implementación con Herramientas Modernas</h3>
+
+                <h4>Integración con dbt</h4>
+                <div class="highlight-box">
+                    <p>Con dbt, el modelado dimensional de Kimball se habilita la simplicidad a escala. Con dbt, los workflows de transformaciones pueden ser fácilmente rastreados y probados, haciendo la validación y mantenimiento más fáciles.</p>
+                    
+                    <p><strong>Beneficios de usar dbt con Kimball:</strong></p>
+                    <ul>
+                        <li>Generación automática de claves subrogadas</li>
+                        <li>Implementación de slowly changing dimensions</li>
+                        <li>Pruebas automatizadas de calidad de datos</li>
+                        <li>Documentación integrada del modelo</li>
+                        <li>Control de versiones y deployment automatizado</li>
+                    </ul>
+                </div>
+
+                <h4>Plataformas Cloud</h4>
+                <div class="card">
+                    <p>La metodología Kimball se adapta bien a plataformas cloud modernas:</p>
+                    <ul>
+                        <li><strong>Amazon Redshift:</strong> Optimizado para esquemas estrella</li>
+                        <li><strong>Google BigQuery:</strong> Soporte nativo para consultas analíticas</li>
+                        <li><strong>Snowflake:</strong> Arquitectura que separa almacenamiento y cómputo</li>
+                        <li><strong>Azure Synapse:</strong> Integración con ecosystem Microsoft</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sección Era Moderna -->
+            <div class="section" id="era-moderna">
+                <h2>Kimball en la Era Moderna: Adaptaciones y Evolución</h2>
+
+                <h3>Kimball en la Era Lakehouse</h3>
+                <div class="highlight-box">
+                    <p>Cuando pensamos sobre la evolución de las arquitecturas de datos, la metodología de Kimball ha sido la base fundamental durante décadas. Los esquemas estrella y flujos de datos estructurados funcionaron maravillosamente para Data Warehouses On-Premises (OLAPs). Pero hoy, con data lakes, lakehouses y formatos de tabla distribuidos como Delta Lake y Apache Iceberg dominando la escena, uno podría preguntarse — ¿esos principios de diseño de la vieja escuela todavía tienen lugar?</p>
+                </div>
+
+                <h4>Desafíos en Lakehouses</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>Falta de enforcement:</strong> No hay enforcement de claves primarias y foráneas</li>
+                        <li><strong>Sistemas distribuidos:</strong> Complejidad del shuffling de datos en sistemas distribuidos</li>
+                        <li><strong>Optimización:</strong> Necesidad de nuevas estrategias de optimización de rendimiento</li>
+                        <li><strong>ETL moderno:</strong> Adaptación de técnicas tradicionales de ETL</li>
+                    </ul>
+                </div>
+
+                <h4>Adaptaciones Modernas</h4>
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✅ Estrategias de Adaptación</h4>
+                        <ul>
+                            <li><strong>Modelos Dimensionales con Capa de Entrega:</strong> Incluso en lakehouses, diseñar una capa de entrega con esquemas estrella puede proporcionar un valor tremendo</li>
+                            <li><strong>Desnormalización Estratégica:</strong> Para evitar shuffles costosos, a veces desnormalizar datos es la mejor opción</li>
+                            <li><strong>Herramientas como dbt:</strong> Pueden ayudar a generar claves subrogadas y hacer cumplir algunas relaciones downstream</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>💡 Consideraciones</h4>
+                        <ul>
+                            <li><strong>Performance:</strong> Usar particionamiento y clustering para minimizar shuffling</li>
+                            <li><strong>Formatos modernos:</strong> Delta Lake y Apache Iceberg han solucionado muchos desafíos</li>
+                            <li><strong>Estructura:</strong> Ahora podemos hacer cumplir estructura hasta cierto punto</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Tecnologías Emergentes</h3>
+
+                <h4>Data Mesh y Kimball</h4>
+                <div class="card">
+                    <p>El concepto de Data Mesh puede beneficiarse de los principios de Kimball:</p>
+                    <ul>
+                        <li><strong>Dimensiones conformadas</strong> como contratos de datos</li>
+                        <li><strong>Dominios de datos</strong> como data marts especializados</li>
+                        <li><strong>Governance distribuida</strong> basada en estándares Kimball</li>
+                    </ul>
+                </div>
+
+                <h4>Real-time Analytics</h4>
+                <div class="card">
+                    <p>La metodología Kimball se adapta a analytics en tiempo real:</p>
+                    <ul>
+                        <li><strong>Stream processing</strong> con modelos dimensionales</li>
+                        <li><strong>Micro-batches</strong> para actualizaciones incrementales</li>
+                        <li><strong>Lambda architecture</strong> con capas de velocidad dimensional</li>
+                    </ul>
+                </div>
+
+                <h3>Integración con Modern Data Stack</h3>
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>🔄 ELT Moderno</h4>
+                        <ul class="subsystem-list">
+                            <li>Compatibility con herramientas ELT modernas</li>
+                            <li>Fivetran, Stitch para ingesta de datos</li>
+                            <li>dbt para transformaciones</li>
+                            <li>Reverse ETL para activación de datos</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>📊 Data Catalogs</h4>
+                        <ul class="subsystem-list">
+                            <li>Integration con data catalogs</li>
+                            <li>Metadata management automatizado</li>
+                            <li>Data lineage tracking</li>
+                            <li>Discovery de dimensiones conformadas</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🤖 DataOps</h4>
+                        <ul class="subsystem-list">
+                            <li>CI/CD para data warehouses</li>
+                            <li>Infrastructure as Code</li>
+                            <li>Automated testing de modelos</li>
+                            <li>Monitoring y alerting inteligente</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección Ventajas -->
+            <div class="section" id="ventajas">
+                <h2>Ventajas y Limitaciones de la Metodología</h2>
+
+                <h3>Ventajas Principales</h3>
+
+                <h4>Simplicidad y Usabilidad</h4>
+                <div class="highlight-box">
+                    <p>Como se mencionó anteriormente, una de las principales ventajas del modelado dimensional es su simplicidad. Debido a su simetría y estructura intuitiva, es una representación fácilmente comprensible por diferentes tipos de stakeholders.</p>
+                </div>
+
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✅ Ventajas Clave</h4>
+                        <ul>
+                            <li><strong>Intuitividad:</strong> Los esquemas estrella son intuitivos para usuarios de negocio</li>
+                            <li><strong>Adopción rápida:</strong> Facilita la adopción rápida y utilización</li>
+                            <li><strong>Curva de aprendizaje:</strong> Reduce la curva de aprendizaje para nuevos usuarios</li>
+                            <li><strong>Auto-servicio:</strong> Permite auto-servicio de analytics</li>
+                        </ul>
+                    </div>
+                    <div class="pros">
+                        <h4>⚡ Rendimiento y Eficiencia</h4>
+                        <ul>
+                            <li><strong>Consultas optimizadas:</strong> Debido a la desnormalización</li>
+                            <li><strong>Menos joins:</strong> Menos joins requeridos en consultas típicas</li>
+                            <li><strong>BI optimizado:</strong> Mejor rendimiento en herramientas de BI</li>
+                            <li><strong>Escalabilidad:</strong> Escalabilidad horizontal efectiva</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h4>🔄 Flexibilidad y Extensibilidad</h4>
+                    <p>Adicionalmente, su flexibilidad y extensibilidad puede acomodar nuevos requerimientos de negocio conforme las empresas crecen.</p>
+                    <ul>
+                        <li>Fácil adición de nuevas dimensiones y hechos</li>
+                        <li>Adaptabilidad a cambios en requerimientos</li>
+                        <li>Soporte para análisis ad-hoc</li>
+                        <li>Evolución incremental del modelo</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h4>🏢 Integración Enterprise</h4>
+                    <ul>
+                        <li>Dimensiones conformadas permiten análisis cruzado</li>
+                        <li>Arquitectura de bus facilita integración</li>
+                        <li>Reutilización de componentes dimensionales</li>
+                        <li>Vista unificada de datos enterprise</li>
+                    </ul>
+                </div>
+
+                <h3>Limitaciones y Desafíos</h3>
+
+                <h4>Complejidad en la Conformación</h4>
+                <div class="highlight-box">
+                    <p>Por otro lado, hay algunas desventajas. La ambigüedad puede ser desafiante al identificar y mapear procesos de negocio, especialmente cuando no hay un propietario claro de datos.</p>
+                </div>
+
+                <div class="pros-cons">
+                    <div class="cons">
+                        <h4>⚠️ Desafíos Políticos</h4>
+                        <ul>
+                            <li><strong>Acuerdos complejos:</strong> Dificultad política para acordar definiciones comunes</li>
+                            <li><strong>Governance:</strong> Procesos complejos de governance de datos</li>
+                            <li><strong>Resistencia:</strong> Resistencia organizacional al cambio</li>
+                            <li><strong>Coordinación:</strong> Necesidad de coordinación entre múltiples departamentos</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>🔍 Limitaciones de Vista Enterprise</h4>
+                        <ul>
+                            <li><strong>Silos temporales:</strong> Enfoque bottom-up puede crear silos temporales</li>
+                            <li><strong>Vista fragmentada:</strong> Vista fragmentada inicial del enterprise</li>
+                            <li><strong>Duplicación:</strong> Posible duplicación de esfuerzos sin coordinación</li>
+                            <li><strong>Dependencia del bus:</strong> Dependencia de la arquitectura de bus para integración</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h4>Desafíos Técnicos Modernos</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>Arquitecturas distribuidas:</strong> Complejidad en arquitecturas distribuidas modernas</li>
+                        <li><strong>Datos no estructurados:</strong> Limitaciones en el manejo de datos no estructurados</li>
+                        <li><strong>Big data:</strong> Necesidad de adaptación para big data</li>
+                        <li><strong>Performance:</strong> Retos de performance en volúmenes masivos</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sección Mejores Prácticas -->
+            <div class="section" id="mejores-practicas">
+                <h2>Mejores Prácticas y Recomendaciones</h2>
+
+                <h3>Principios de Diseño</h3>
+
+                <h4>Granularidad Atómica</h4>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h4>🔍 Principio Fundamental</h4>
+                        <ul>
+                            <li>Siempre diseñar al nivel más granular posible</li>
+                            <li>Evitar agregaciones prematuras en tablas de hechos base</li>
+                            <li>Construir agregados por separado para optimización</li>
+                            <li>Mantener flexibilidad para consultas futuras imprevistas</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>👥 Diseño Centrado en el Usuario</h4>
+                        <ul>
+                            <li>Involucrar usuarios de negocio desde el inicio</li>
+                            <li>Priorizar facilidad de uso sobre elegancia técnica</li>
+                            <li>Documentar claramente la semántica del negocio</li>
+                            <li>Proporcionar training y soporte continuo</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Implementación Técnica</h3>
+
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>📋 Gestión de Metadatos</h4>
+                        <ul class="subsystem-list">
+                            <li>Implementar un repositorio de metadatos robusto</li>
+                            <li>Documentar lineage de datos completo</li>
+                            <li>Mantener diccionarios de datos actualizados</li>
+                            <li>Establecer procesos de governance claros</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>✅ Calidad de Datos</h4>
+                        <ul class="subsystem-list">
+                            <li>Implementar validaciones en múltiples capas</li>
+                            <li>Establecer métricas de calidad de datos</li>
+                            <li>Crear procesos de monitoreo continuo</li>
+                            <li>Desarrollar procedimientos de remediation</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>⚡ Optimización de Rendimiento</h4>
+                        <ul class="subsystem-list">
+                            <li>Utilizar particionamiento estratégico</li>
+                            <li>Implementar indexación apropiada</li>
+                            <li>Crear agregados para consultas frecuentes</li>
+                            <li>Monitorear y optimizar consultas regularmente</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Gestión de Proyectos</h3>
+
+                <h4>Desarrollo Iterativo</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>Iteraciones planificadas:</strong> Planificar entregas en iteraciones de 6-9 meses</li>
+                        <li><strong>Priorización por valor:</strong> Priorizar basándose en valor de negocio</li>
+                        <li><strong>Criterios claros:</strong> Establecer criterios de éxito claros por iteración</li>
+                        <li><strong>Comunicación constante:</strong> Mantener comunicación constante con stakeholders</li>
+                    </ul>
+                </div>
+
+                <h4>Gestión del Cambio</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>Estrategia de cambio:</strong> Desarrollar estrategia de gestión del cambio</li>
+                        <li><strong>Training comprehensivo:</strong> Proporcionar training comprehensivo</li>
+                        <li><strong>Champions:</strong> Establecer champions del negocio</li>
+                        <li><strong>Medición:</strong> Medir adopción y satisfacción del usuario</li>
+                    </ul>
+                </div>
+
+                <h3>Checklist de Implementación</h3>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h4>📋 Fase de Planificación</h4>
+                        <ul>
+                            <li>☐ Definir objetivos y alcance del proyecto</li>
+                            <li>☐ Establecer equipo multidisciplinario</li>
+                            <li>☐ Crear business case y ROI esperado</li>
+                            <li>☐ Identificar stakeholders clave</li>
+                            <li>☐ Establecer cronograma y presupuesto</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>🎯 Definición de Requerimientos</h4>
+                        <ul>
+                            <li>☐ Realizar entrevistas con usuarios de negocio</li>
+                            <li>☐ Identificar procesos de negocio clave</li>
+                            <li>☐ Analizar fuentes de datos existentes</li>
+                            <li>☐ Crear matriz de bus enterprise inicial</li>
+                            <li>☐ Priorizar procesos según valor de negocio</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h4>🏗️ Diseño e Implementación</h4>
+                        <ul>
+                            <li>☐ Diseñar modelo dimensional lógico</li>
+                            <li>☐ Implementar sistema ETL</li>
+                            <li>☐ Desarrollar aplicaciones BI iniciales</li>
+                            <li>☐ Realizar pruebas integrales</li>
+                            <li>☐ Capacitar usuarios finales</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección Futuro -->
+            <div class="section" id="futuro">
+                <h2>Futuro de la Metodología Kimball</h2>
+
+                <h3>Tendencias Emergentes</h3>
+
+                <h4>AI y Machine Learning</h4>
+                <div class="highlight-box">
+                    <p>La integración de AI/ML con la metodología Kimball presenta nuevas oportunidades:</p>
+                </div>
+
+                <div class="etl-grid">
+                    <div class="etl-category">
+                        <h4>🤖 Automatización Inteligente</h4>
+                        <ul class="subsystem-list">
+                            <li>Automated data quality assessment</li>
+                            <li>Intelligent dimensional modeling suggestions</li>
+                            <li>Automated detection de slowly changing dimensions</li>
+                            <li>ML-driven performance optimization</li>
+                        </ul>
+                    </div>
+
+                    <div class="etl-category">
+                        <h4>🔄 DataOps y DevOps</h4>
+                        <ul class="subsystem-list">
+                            <li>CI/CD para data warehouses</li>
+                            <li>Infrastructure as Code para arquitecturas Kimball</li>
+                            <li>Automated testing de modelos dimensionales</li>
+                            <li>Monitoring y alerting inteligente</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3>Evolución Metodológica</h3>
+
+                <h4>Adaptaciones para Cloud</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>Serverless:</strong> Arquitecturas serverless para ETL</li>
+                        <li><strong>Auto-scaling:</strong> Auto-scaling basado en workload</li>
+                        <li><strong>Multi-cloud:</strong> Multi-cloud y hybrid cloud strategies</li>
+                        <li><strong>Cost optimization:</strong> Cost optimization para almacenamiento columnar</li>
+                    </ul>
+                </div>
+
+                <h4>Integration con Modern Data Stack</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>ELT moderno:</strong> Compatibility con herramientas ELT modernas</li>
+                        <li><strong>Data catalogs:</strong> Integration con data catalogs</li>
+                        <li><strong>Lineage automatizado:</strong> Support para data lineage automatizado</li>
+                        <li><strong>Orchestration moderno:</strong> Orchestration con herramientas modernas (Airflow, Prefect)</li>
+                    </ul>
+                </div>
+
+                <h3>Relevancia Continua</h3>
+                <div class="highlight-box">
+                    <p>A pesar de los dramáticos avances en tecnología y comprensión durante las dos últimas décadas, las construcciones básicas del ciclo de vida de Kimball han permanecido sorprendentemente constantes. Nuestro enfoque para el diseño, desarrollando una y otra vez soluciones DW/BI, está probado y verificado.</p>
+                </div>
+
+                <h4>Principios Atemporales</h4>
+                <div class="card">
+                    <ul>
+                        <li><strong>Valor de negocio:</strong> El enfoque en el valor de negocio trasciende tecnologías específicas</li>
+                        <li><strong>Simplicidad:</strong> La simplicidad de los esquemas estrella sigue siendo valiosa</li>
+                        <li><strong>Dimensiones conformadas:</strong> Su importancia es más crítica que nunca</li>
+                        <li><strong>Desarrollo iterativo:</strong> Se alinea con metodologías ágiles modernas</li>
+                    </ul>
+                </div>
+
+                <h3>Recomendaciones Finales</h3>
+
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>🚀 Para Organizaciones Nuevas</h4>
+                        <ol>
+                            <li><strong>Comenzar pequeño:</strong> Implementar un solo proceso como prueba de concepto</li>
+                            <li><strong>Invertir en training:</strong> Asegurar comprensión profunda de la metodología</li>
+                            <li><strong>Enfocarse en el negocio:</strong> Priorizar necesidades de usuarios</li>
+                            <li><strong>Planificar escalabilidad:</strong> Diseñar arquitectura de bus desde el inicio</li>
+                        </ol>
+                    </div>
+                    <div class="cons">
+                        <h4>🔄 Para Modernización</h4>
+                        <ol>
+                            <li><strong>Evaluar assets:</strong> Identificar qué puede reutilizarse</li>
+                            <li><strong>Migración incremental:</strong> Evitar big-bang approaches</li>
+                            <li><strong>Mantener servicio:</strong> Asegurar continuidad durante transición</li>
+                            <li><strong>Aprovechar cloud:</strong> Utilizar capacidades cloud</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <p><strong>Reflexión final:</strong> La metodología de Kimball, con sus principios sólidos de modelado dimensional, ofrece un framework valioso para organizaciones que buscan optimizar la eficiencia, rendimiento y flexibilidad de sus sistemas de información. El futuro no radica en su aplicación rígida, sino en la evolución inteligente de sus principios fundamentales para abordar los desafíos del panorama de datos moderno.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>&copy; 2024 Metodología de Kimball - Guía Completa. Basado en las obras de Ralph Kimball y el Kimball Group.</p>
+            <p>Esta aplicación web contiene información educativa sobre Data Warehousing y Business Intelligence.</p>
+        </div>
+    </div>
+
+    <button class="back-to-top" id="backToTop" onclick="scrollToTop()">↑</button>
+
+    <script>
+        // Función para mostrar secciones
+        function showSection(sectionId) {
+            // Ocultar todas las secciones
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // Mostrar loading
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+
+            // Remover clase active de todos los botones
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Simular carga
+            setTimeout(() => {
+                loading.style.display = 'none';
+                
+                // Mostrar sección seleccionada
+                const targetSection = document.getElementById(sectionId);
+                if (targetSection) {
+                    targetSection.classList.add('active');
+                }
+
+                // Activar botón correspondiente
+                event.target.classList.add('active');
+
+                // Scroll al top del contenido
+                document.querySelector('.content').scrollIntoView({ behavior: 'smooth' });
+            }, 300);
+        }
+
+        // Función de búsqueda
+        function searchContent() {
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+            const sections = document.querySelectorAll('.section');
+            
+            if (searchTerm === '') {
+                // Si no hay término de búsqueda, mostrar todas las secciones normalmente
+                return;
+            }
+
+            sections.forEach(section => {
+                const text = section.textContent.toLowerCase();
+                const cards = section.querySelectorAll('.card, .highlight-box, .timeline-item, .etl-category');
+                
+                if (text.includes(searchTerm)) {
+                    // Highlight matching text
+                    cards.forEach(card => {
+                        const cardText = card.textContent.toLowerCase();
+                        if (cardText.includes(searchTerm)) {
+                            card.style.backgroundColor = '#fef3c7';
+                            card.style.border = '2px solid #f59e0b';
+                        } else {
+                            card.style.backgroundColor = '';
+                            card.style.border = '';
+                        }
+                    });
+                }
+            });
+        }
+
+        // Función para scroll to top
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        // Mostrar/ocultar botón back to top
+        window.onscroll = function() {
+            const backToTop = document.getElementById('backToTop');
+            const progressBar = document.getElementById('progressBar');
+            
+            // Botón back to top
+            if (document.body.scrollTop > 300 || document.documentElement.scrollTop > 300) {
+                backToTop.classList.add('visible');
+            } else {
+                backToTop.classList.remove('visible');
+            }
+
+            // Barra de progreso
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            progressBar.style.width = scrolled + "%";
+        };
+
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            
+            if (document.body.classList.contains('dark-mode')) {
+                darkModeToggle.textContent = '☀️';
+                localStorage.setItem('darkMode', 'enabled');
+            } else {
+                darkModeToggle.textContent = '🌙';
+                localStorage.setItem('darkMode', 'disabled');
+            }
+        }
+
+        // Configurar dark mode toggle
+        document.getElementById('darkModeToggle').addEventListener('click', toggleDarkMode);
+
+        // Cargar preferencia de dark mode
+        document.addEventListener('DOMContentLoaded', function() {
+            const darkMode = localStorage.getItem('darkMode');
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            
+            if (darkMode === 'enabled') {
+                document.body.classList.add('dark-mode');
+                darkModeToggle.textContent = '☀️';
+            }
+        });
+
+        // Animaciones de entrada
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observar elementos para animaciones
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.card, .timeline-item, .etl-category');
+            cards.forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                observer.observe(card);
+            });
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                // Cerrar búsqueda
+                document.getElementById('searchBox').value = '';
+                searchContent();
+            }
+            
+            if (event.ctrlKey && event.key === 'f') {
+                event.preventDefault();
+                document.getElementById('searchBox').focus();
+            }
+        });
+
+        // Función para imprimir o exportar
+        function printPage() {
+            window.print();
+        }
+
+        // Agregar shortcut para imprimir
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey && event.key === 'p') {
+                event.preventDefault();
+                printPage();
+            }
+        });
+
+        // Analytics simulation (for demonstration)
+        function trackPageView(section) {
+            console.log(`Página vista: ${section}`);
+            // Aquí podrías enviar datos a Google Analytics u otro servicio
+        }
+
+        // Performance monitoring
+        window.addEventListener('load', function() {
+            const loadTime = performance.now();
+            console.log(`Página cargada en ${loadTime.toFixed(2)}ms`);
+        });
+
+        // Service Worker registration (para PWA - opcional)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(function(registration) {
+                        console.log('SW registrado exitosamente');
+                    })
+                    .catch(function(registrationError) {
+                        console.log('Error al registrar SW');
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
